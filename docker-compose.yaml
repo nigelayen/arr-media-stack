@@ -1,7 +1,9 @@
 services:
-  # Media requests
+  # Requests management
   seerr:
     image: ghcr.io/seerr-team/seerr:latest
+    security_opt:
+      - no-new-privileges:true
     init: true
     container_name: seerr
     environment:
@@ -19,9 +21,11 @@ services:
       retries: 3
     restart: unless-stopped
         
-  # Subtitles management
+  # Subtitle management
   bazarr:
     image: lscr.io/linuxserver/bazarr:latest
+    security_opt:
+      - no-new-privileges:true
     container_name: bazarr
     environment:
       - PUID=${PUID}
@@ -42,6 +46,8 @@ services:
   kometa:
     container_name: kometa
     image: lscr.io/linuxserver/kometa:latest
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     environment:
       - PUID=${PUID}
@@ -56,9 +62,11 @@ services:
       - media-network
     oom_score_adj: 500
 
-  # Analytics and monitoring
+  # Monitor media analytics, monitoring, and notifications
   tautulli:
-    image: ghcr.io/tautulli/tautulli
+    image: ghcr.io/tautulli/tautulli:latest
+    security_opt:
+      - no-new-privileges:true
     container_name: tautulli
     restart: unless-stopped
     volumes:
@@ -72,9 +80,11 @@ services:
     networks:
       - media-network
 
-  # Downloads manager
+  # Media download manager
   sabnzbd:
     image: lscr.io/linuxserver/sabnzbd:latest
+    security_opt:
+      - no-new-privileges:true
     container_name: sabnzbd
     environment:
       - PUID=${PUID}
@@ -94,9 +104,11 @@ services:
     networks:
       - media-network
 
-  # Usenet indexer manager
+  # Usenet index manager
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:latest
+    security_opt:
+      - no-new-privileges:true
     container_name: prowlarr
     environment:
       - PUID=${PUID}
@@ -112,14 +124,20 @@ services:
 
   # Automation for the management of Sonarr & Radarr quality profiles
   profilarr:
-    image: santiagosayshey/profilarr:latest
+    image: ghcr.io/dictionarry-hub/profilarr:latest
+    security_opt:
+      - no-new-privileges:true
     container_name: profilarr
     ports:
-        - 6868:6868
+        - "6868:6868"
     volumes:
         - ${CONFIG_PATH}/profilarr:/config
     environment:
         - TZ=${TZ}
+        - PUID=${PUID}
+        - PGID=${PGID}
+        - UMASK=022
+        - ORIGIN=${PROFILARR_ORIGIN}
     restart: unless-stopped
     networks:
       - media-network
@@ -139,6 +157,7 @@ services:
       - TZ=${TZ}
       - PLEX_CLAIM=${PLEX_CLAIM}
       - LIBVA_DRIVER_NAME=iHD
+      - VERSION=public
     dns:
       - 8.8.8.8
       - 8.8.4.4
@@ -149,13 +168,17 @@ services:
       - ${MEDIA_PATH}/Movies:/movies
       - ${MEDIA_PATH}/TV:/tv
     restart: unless-stopped
-    image: plexinc/pms-docker:latest
+    security_opt:
+      - no-new-privileges:true
+    image: lscr.io/linuxserver/plex:latest
     network_mode: host
     oom_score_adj: -100
 
-  # PVR for TV shows
+  # TV show manager
   sonarr:
     image: linuxserver/sonarr:latest
+    security_opt:
+      - no-new-privileges:true
     container_name: sonarr
     volumes:
       - ${CONFIG_PATH}/sonarr:/config
@@ -171,9 +194,11 @@ services:
     networks:
       - media-network
 
-  # PVR for movies
+  # Movies manager
   radarr:
     image: linuxserver/radarr:latest
+    security_opt:
+      - no-new-privileges:true
     container_name: radarr
     volumes:
       - ${CONFIG_PATH}/radarr:/config
@@ -189,10 +214,12 @@ services:
     networks:
       - media-network
 
-  # Media Library Analytics & Transcode Automation
+  # Tdarr Server - Media Library Analytics & Transcode Automation
   tdarr:
     container_name: tdarr
     image: ghcr.io/haveagitgat/tdarr:latest
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     deploy:
       resources:
@@ -202,7 +229,6 @@ services:
           memory: 2G
     ports:
       - 8265:8265 
-      - 8266:8266 
     environment:
       - TZ=${TZ}
       - PUID=${PUID}
@@ -215,7 +241,7 @@ services:
       - inContainer=true
       - ffmpegVersion=7
       - nodeName=TdarrServer
-      - auth=false
+      - auth=true
       - openBrowser=true
       - maxLogSizeMB=10
       - LIBVA_DRIVER_NAME=iHD
@@ -232,10 +258,13 @@ services:
       - media-network
     oom_score_adj: 500
 
-  # Tdarr Node - Additional processing power
+  # Tdarr Node 1 - Additional processing power
   tdarr-node:
     container_name: tdarr-node
     image: ghcr.io/haveagitgat/tdarr_node:latest
+    security_opt:
+      - no-new-privileges:true
+    # cpus: "8.5"
     restart: unless-stopped
     deploy:
       resources:
@@ -260,6 +289,7 @@ services:
       - startPaused=false
       - LIBVA_DRIVER_NAME=iHD
       - CHOWN_ON_STARTUP=false
+      - apiKey=${TDARR_API_KEY}
     volumes:
       - ${CONFIG_PATH}/tdarr/configs:/app/configs
       - ${CONFIG_PATH}/tdarr/logs:/app/logs
@@ -273,9 +303,11 @@ services:
       - tdarr
     oom_score_adj: 500
 
-  # Upcoming Movies & TV Show overlays for Kometa
+  # Upcoming Movies & TV Shows for Kometa
   umtk:
     image: netplexflix/umtk:latest
+    security_opt:
+      - no-new-privileges:true
     container_name: umtk
     ports:
       - "2120:2120" # Web UI
