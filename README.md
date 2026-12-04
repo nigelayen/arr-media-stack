@@ -308,8 +308,8 @@ This repository holds the container definitions only. Application settings and d
 ## 2. Clone and configure
 
 ```bash
-git clone https://github.com/nigelayen/arr_media_stack.git
-cd arr_media_stack
+git clone https://github.com/nigelayen/arr-media-stack.git
+cd arr-media-stack
 cp .env.example .env
 chmod 600 .env
 ```
